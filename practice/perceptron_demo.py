@@ -1,7 +1,7 @@
 import random
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-from perceptron import perceptron
+from practice.perceptron import perceptron
 
 
 def f(x):

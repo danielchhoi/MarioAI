@@ -15,7 +15,4 @@ class perceptron:
         for index, value in enumerate(inputs):
             self.weights[index] += error * value * self.learning_rate
 
-    def f(x):
-        return 0.5*x-1
-
     
