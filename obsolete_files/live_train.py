@@ -470,6 +470,12 @@ def main():
         parser.error("--runs must be zero or a positive integer")
 
     population = TrainingPopulation()
+    # Put the 1-1 winner in the first slot of Group 1.
+    winner = read_json("best_agent_1_1_clear.json")
+    if winner is None:
+        raise SystemExit("Missing best_agent_1_1_clear.json.")
+
+    population.groups[0][0] = restore_model(winner["parameters"])
     print(
         f"{len(population.slots)} agents | Groups: {GROUP_SIZES} | "
         f"Completed runs: {population.completed_runs}",
