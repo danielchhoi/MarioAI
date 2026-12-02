@@ -3,6 +3,7 @@
 import argparse
 import json
 import random
+import torch
 from copy import deepcopy
 from pathlib import Path
 
@@ -163,18 +164,23 @@ def evaluate_batch(games, models):
 
 def make_child(first_parent, second_parent):
     child = deepcopy(first_parent)
-    child_rows = child.hidden_weights + child.output_weights
-    child_rows += [child.hidden_biases, child.output_biases]
-    other_rows = second_parent.hidden_weights + second_parent.output_weights
-    other_rows += [second_parent.hidden_biases, second_parent.output_biases]
 
-    for child_row, other_row in zip(child_rows, other_rows, strict=True):
-        for index in range(len(child_row)):
-            if random.random() < 0.5:
-                child_row[index] = other_row[index]
+    with torch.no_grad():
+        for child_parameter, other_parameter in zip(
+            child.parameters(), second_parent.parameters(), strict=True
+        ):
+            # Uniform crossover with a 50% probability.
+            crossover_mask = torch.rand_like(child_parameter) < 0.5
 
-            if random.random() < 0.05:
-                child_row[index] += random.uniform(-0.1, 0.1)
+            child_parameter[crossover_mask] = other_parameter[crossover_mask]
+
+            # Each parameter has a 5% chance of mutation.
+            mutation_mask = torch.rand_like(child_parameter) < 0.05
+
+            mutation_values = torch.empty_like(child_parameter)
+            mutation_values.uniform_(-0.1, 0.1)
+
+            child_parameter[mutation_mask] += mutation_values[mutation_mask]
 
     return child
 
@@ -310,7 +316,7 @@ def train(generations, level="1-1", watch=False):
             if fitness > best_fitness:
                 save_json(best_agent_file, {
                     "fitness": fitness,
-                    "parameters": vars(winner),
+                    "parameters": winner.get_parameters(),
                 })
                 best_fitness = fitness
 
@@ -318,7 +324,7 @@ def train(generations, level="1-1", watch=False):
             generation += 1
             save_json(population_file, {
                 "generation": generation,
-                "agents": [vars(model) for model in population],
+                "agents": [model.get_parameters() for model in population],
             })
             print(f"World {level} | Generation {generation} | "
                   f"Best: {fitness} | Record: {best_fitness}",
